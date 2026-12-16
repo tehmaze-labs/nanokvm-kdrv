@@ -1147,7 +1147,6 @@ int cviJpgEncSendFrameData(CVIJpgHandle handle, void *data, int srcType)
 ERR_ENC_FEAME:
 	return ret;
 }
-extern wait_queue_head_t tWaitQueue[];
 
 static int cviJpegEncWaitInterrupt(CVIJpgHandle jpgHandle, JpgRet *pRet)
 {
@@ -1178,8 +1177,9 @@ static int cviJpegEncWaitInterrupt(CVIJpgHandle jpgHandle, JpgRet *pRet)
 		if (int_reason & (1 << INT_JPU_DONE)) {
 			// Do no clear INT_JPU_DONE these will be cleared in
 			// JPU_EncGetOutputInfo.
+			// KD-S2 D4: no wake-up of tWaitQueue here; JPEG poll
+			// readiness comes from the JPU interrupt flag (D1).
 			*pRet = ret;
-			wake_up(&tWaitQueue[pJpgInst->s32ChnNum]);
 			return JPG_RET_BREAK;
 		}
 
