@@ -550,22 +550,6 @@ static CVI_S32 vidEnc_open(CVI_VOID *handle, CVI_VOID *pchnctx)
 	pInitEncCfg->s32ChnNum = pChnHandle->VeChn;
 	pInitEncCfg->bEsBufQueueEn = pVencAttr->bEsBufQueueEn;
 	pInitEncCfg->bIsoSendFrmEn = pVencAttr->bIsoSendFrmEn;
-	pInitEncCfg->svc_enable = pChnHandle->bSvcEnable;
-	pInitEncCfg->fg_protect_en = pChnHandle->svcParam.fg_protect_en;
-	pInitEncCfg->fg_dealt_qp = pChnHandle->svcParam.fg_dealt_qp;
-	pInitEncCfg->complex_scene_detect_en = pChnHandle->svcParam
-											.complex_scene_detect_en;
-	pInitEncCfg->complex_scene_low_th = pChnHandle->svcParam
-										.complex_scene_low_th;
-	pInitEncCfg->complex_scene_hight_th = pChnHandle->svcParam
-										  .complex_scene_hight_th;
-
-	pInitEncCfg->middle_min_percent = pChnHandle->svcParam
-										.middle_min_percent;
-	pInitEncCfg->complex_min_percent = pChnHandle->svcParam
-										  .complex_min_percent;
-
-	pInitEncCfg->smart_ai_en = pChnHandle->svcParam.smart_ai_en;
 
 	CVI_VENC_TRACE("width = %d, height = %d, rcMode = %d\n",
 		       pInitEncCfg->width, pInitEncCfg->height,

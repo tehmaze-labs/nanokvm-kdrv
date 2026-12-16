@@ -4836,16 +4836,6 @@ VPU core index number
 	Int32 s32ChnNum;
 	bool cviRcEn;
 	bool addrRemapEn;
-
-	bool svc_enable;
-	bool fg_protect_en;
-	int  fg_dealt_qp;
-	bool complex_scene_detect_en;
-	Uint32 complex_scene_low_th;
-	Uint32 complex_scene_hight_th;
-	Uint32 middle_min_percent;
-	Uint32 complex_min_percent;
-	bool smart_ai_en;
 } EncOpenParam;
 
 /**

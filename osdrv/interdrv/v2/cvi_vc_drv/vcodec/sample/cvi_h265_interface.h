@@ -139,15 +139,6 @@ typedef struct _cviInitEncConfig_ {
 	int s32ChnNum;
 	int bEsBufQueueEn;
 	int bIsoSendFrmEn;
-	int svc_enable;
-	int fg_protect_en;
-	int fg_dealt_qp;
-	int complex_scene_detect_en;
-	int complex_scene_low_th;
-	int complex_scene_hight_th;
-	int middle_min_percent;
-	int complex_min_percent;
-	int smart_ai_en;
 } cviInitEncConfig;
 
 typedef struct _cviEncOnePicCfg_ {
@@ -489,27 +480,6 @@ typedef struct _cvi_h264IntraPred_ {
 	// RW; Range:[0,1];default: CVI_FALSE, see the H.264 protocol for the meaning
 } cviH264IntraPred;
 
-typedef struct _cvi_svcParam_ {
-	int fg_protect_en;
-	int fg_dealt_qp;
-
-	/*static scene auto change bitrate according dci_lv threshold*/
-	int complex_scene_detect_en;
-	/*dci_lv avg < threshold as simple scene Range：[0, 512]*/
-	unsigned int complex_scene_low_th;
-	/*dci_lv avg > threshold as complex scene Range：[0, 512]*/
-	unsigned int complex_scene_hight_th;
-	/*middle scene still case min bitrate*/
-	unsigned int middle_min_percent;
-	/*complex scene still case min bitrate*/
-	unsigned int complex_min_percent;
-
-	/*when smart_ai_en is 1, user show pass level roi used USER_FRAME_INFO_S
-	 * and bRoiBinValid set valid
-	 */
-	int smart_ai_en;
-} cviSvcParam;
-
 #define CVI_H26X_OP_BASE 0x100
 #define CVI_H26X_OP_MASK 0xFF00
 #define CVI_H26X_OP_SHIFT 8
@@ -562,9 +532,6 @@ enum EncIoctlOp {
 	OP_SET_H264_INTRA_PRED,
 	OP_DROP_FRAME,
 	SET_SBM_SETTING,
-	OP_SET_ENABLE_SVC,
-	OP_SET_SVC_PARAM,
-	OP_GET_RC_REAL_INFO,
 	OP_MAX,
 };
 
@@ -616,9 +583,6 @@ typedef enum _cviVEncIoctlOp_ {
 	CVI_H26X_OP_SET_H264_INTRA_PRED =     (OP_SET_H264_INTRA_PRED << CVI_H26X_OP_SHIFT),
 	CVI_H26X_OP_DROP_FRAME =              (OP_DROP_FRAME << CVI_H26X_OP_SHIFT),
 	CVI_H26X_OP_SET_SBM_SETTING =         (SET_SBM_SETTING << CVI_H26X_OP_SHIFT),
-	CVI_H26X_OP_SET_ENABLE_SVC =          (OP_SET_ENABLE_SVC << CVI_H26X_OP_SHIFT),
-	CVI_H26X_OP_SET_SVC_PARAM  =          (OP_SET_SVC_PARAM << CVI_H26X_OP_SHIFT),
-	CVI_H26X_OP_GET_RC_REAL_INFO =        (OP_GET_RC_REAL_INFO << CVI_H26X_OP_SHIFT),
 	CVI_H26X_OP_MAX =                     (OP_MAX << CVI_H26X_OP_SHIFT),
 } cviVEncIoctlOp;
 

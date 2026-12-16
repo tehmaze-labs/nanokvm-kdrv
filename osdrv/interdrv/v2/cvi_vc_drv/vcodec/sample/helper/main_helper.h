@@ -1562,8 +1562,6 @@ typedef struct _cviEncCfg_ {
 		cviH264Dblk h264Dblk;
 		cviH265Dblk h265Dblk;
 	};
-	BOOL svcEnable;
-	cviSvcParam svcParam;
 } cviEncCfg;
 
 typedef struct UserDataList_struct {

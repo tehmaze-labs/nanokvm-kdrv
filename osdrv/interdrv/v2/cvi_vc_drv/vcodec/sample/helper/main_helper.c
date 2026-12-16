@@ -1605,7 +1605,8 @@ void setRoiMapFromMap(int coreIdx, TestEncConfig *pEncConfig,
 	encParam->ctuOptParam.mapStride = ((pEncOP->picWidth + 63) & ~63) >> 6;
 	encParam->ctuOptParam.addrRoiCtuMap = addrRoiMap;
 
-	encParam->ctuOptParam.roiDeltaQp = ABS(pEncOP->fg_dealt_qp);
+	/* fg_dealt_qp of the removed SVC parameters was 0 without SVC */
+	encParam->ctuOptParam.roiDeltaQp = 0;
 	// DEBUG
 	CVI_VC_MOTMAP("###############################\n");
 	for (y = 0; y < mapHeight; y++) {

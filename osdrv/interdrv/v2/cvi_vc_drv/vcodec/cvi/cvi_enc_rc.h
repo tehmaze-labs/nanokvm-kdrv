@@ -81,7 +81,6 @@ typedef struct _stRcInfo_ {
 	stRcKernelInfo rcKerInfo;
 	stRcKernelPicOut rcPicOut;
 	bool cviRcEn;
-	bool svcEnable;
 } stRcInfo;
 
 #ifdef __cplusplus

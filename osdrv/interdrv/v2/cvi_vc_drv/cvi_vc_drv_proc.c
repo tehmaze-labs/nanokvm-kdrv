@@ -473,32 +473,6 @@ static int venc_proc_show(struct seq_file *m, void *v)
 				seq_printf(m, "\t UserRls: %d\t GetTimes: %d\t Interval: %d\t FrameRate: %d\n",
 					0, 0, 0, 0);
 #endif
-				if (pstChnAttr->stVencAttr.enType == PT_H264 ||
-				   pstChnAttr->stVencAttr.enType == PT_H265) {
-					seq_puts(
-						m,
-						"-----VENC SVC STATE------------------------------------------------\n");
-					seq_printf(
-						m,
-						"ID: %d\t svcEnable: %s\t fg_protect_en: %s\t fg_dealt_qp: %d", idx,
-						handle->chn_handle[idx]->bSvcEnable ? "Y" : "N",
-						handle->chn_handle[idx]->svcParam.fg_protect_en ? "Y" : "N",
-						handle->chn_handle[idx]->svcParam.fg_dealt_qp);
-					seq_printf(
-						m,
-						"\t scene_detect_en: %s\t scene_low_th: %d\t scene_hight_th: %d\t smart_ai_en: %s\n",
-						handle->chn_handle[idx]->svcParam.complex_scene_detect_en ?
-										"Y" : "N",
-						handle->chn_handle[idx]->svcParam.complex_scene_low_th,
-						handle->chn_handle[idx]->svcParam.complex_scene_hight_th,
-						handle->chn_handle[idx]->svcParam.smart_ai_en ? "Y" : "N");
-					seq_printf(
-						m,
-						"\t middle_min_percent: %d\t complex_min_percent: %d\n",
-						handle->chn_handle[idx]->svcParam.middle_min_percent,
-						handle->chn_handle[idx]->svcParam.complex_min_percent);
-				}
-
 				seq_puts(
 					m,
 					"-----VENC PTS STATE------------------------------------------------\n");
@@ -1218,9 +1192,7 @@ static int rc_proc_show(struct seq_file *m, void *v)
 			CVI_U32 u32MotionSensitivity = 0;
 			CVI_S32 s32AvbrFrmLostOpen = 0;
 			CVI_S32 s32AvbrFrmGap = 0;
-			PAYLOAD_TYPE_E enType;
 
-			venc_enc_ctx *pEncCtx = &handle->chn_handle[idx]->encCtx;
 			VENC_CHN_ATTR_S *pstChnAttr =
 				handle->chn_handle[idx]->pChnAttr;
 			VENC_RC_PARAM_S *pRcParam =
@@ -1229,7 +1201,6 @@ static int rc_proc_show(struct seq_file *m, void *v)
 				&handle->chn_handle[idx]
 					 ->pChnVars->stSuperFrmParam;
 
-			enType = pstChnAttr->stVencAttr.enType;
 			getCodecTypeStr(pstChnAttr->stVencAttr.enType,
 					cCodecType);
 			getGopModeStr(pstChnAttr->stGopAttr.enGopMode,
@@ -1747,8 +1718,6 @@ static int rc_proc_show(struct seq_file *m, void *v)
 					u32MotionSensitivity,
 					s32AvbrFrmLostOpen, s32AvbrFrmGap,
 					bQpMapEn);
-				if (pEncCtx->base.ioctl && (enType == PT_H264 || enType == PT_H265))
-					pEncCtx->base.ioctl(pEncCtx, CVI_H26X_OP_GET_RC_REAL_INFO, (CVI_VOID *)m);
 			}
 		}
 	}

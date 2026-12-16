@@ -48,7 +48,6 @@ CVI_S32 CVI_VENC_SendFrameEx(VENC_CHN VeChn, const USER_FRAME_INFO_S *pstFrame,
 			     CVI_S32 s32MilliSec);
 
 CVI_S32 CVI_VENC_RequestIDR(VENC_CHN VeChn, CVI_BOOL bInstant);
-CVI_S32 CVI_VENC_EnableSVC(VENC_CHN VeChn, CVI_BOOL bEnable);
 
 CVI_S32 CVI_VENC_GetFd(VENC_CHN VeChn);
 CVI_S32 CVI_VENC_CloseFd(VENC_CHN VeChn);
@@ -235,9 +234,6 @@ CVI_S32 cvi_VENC_CB_SendFrame(CVI_S32 VpssGrp, CVI_S32 VpssChn, CVI_S32 VpssChn1
 CVI_S32 cvi_VENC_CB_SkipFrame(CVI_S32 VpssGrp, CVI_S32 VpssChn, CVI_U32 srcImgHeight, CVI_S32 s32MilliSec);
 CVI_S32 cvi_VENC_CB_SnapJpgFrame(CVI_S32 VpssGrp, CVI_S32 VpssChn, CVI_U32 FrmCnt);
 CVI_S32 cvi_VENC_CB_SwitchChn(CVI_S32 VpssGrp, CVI_S32 VpssChn);
-
-CVI_S32 CVI_VENC_SetSvcParam(VENC_CHN VeChn, VENC_SVC_PARAM_S *pstSvcParam);
-CVI_S32 CVI_VENC_GetSvcParam(VENC_CHN VeChn, VENC_SVC_PARAM_S *pstSvcParam);
 
 #define CVI_H264_PROFILE_DEFAULT H264E_PROFILE_HIGH
 #define CVI_H264_PROFILE_MIN 0
@@ -471,12 +467,6 @@ CVI_S32 CVI_VENC_GetSvcParam(VENC_CHN VeChn, VENC_SVC_PARAM_S *pstSvcParam);
 #define CVI_H26X_SENSOR_EN_DEFAULT      0
 #define CVI_H26X_SENSOR_EN_MIN          0
 #define CVI_H26X_SENSOR_EN_MAX          1
-
-#define CVI_SENCE_SIMPLE_TH 256
-#define CVI_SENCE_CPLX_TH 318
-
-#define CVI_SENCE_MIDDLE_MIN_PERCENT 50
-#define CVI_SENCE_CPLX_MIN_PERCENT 80
 
 #define DEF_STAT_TIME -1
 #define DEF_GOP 30

@@ -1865,15 +1865,6 @@ Int32 GetEncOpenParamDefault(EncOpenParam *pEncOP, TestEncConfig *pEncConfig)
 	pEncOP->EncStdParam.avcParam.parasetRefreshEn = 0;
 	pEncOP->EncStdParam.avcParam.prefixNalEn = 0;
 
-	pEncOP->svc_enable = pCviEc->svcEnable;
-	pEncOP->fg_protect_en = pCviEc->svcParam.fg_protect_en;
-	pEncOP->fg_dealt_qp =  pCviEc->svcParam.fg_dealt_qp;
-	pEncOP->complex_scene_detect_en =  pCviEc->svcParam.complex_scene_detect_en;
-	pEncOP->complex_scene_low_th =  pCviEc->svcParam.complex_scene_low_th;
-	pEncOP->complex_scene_hight_th =  pCviEc->svcParam.complex_scene_hight_th;
-	pEncOP->middle_min_percent =  pCviEc->svcParam.middle_min_percent;
-	pEncOP->complex_min_percent =  pCviEc->svcParam.complex_min_percent;
-	pEncOP->smart_ai_en =  pCviEc->svcParam.smart_ai_en;
 	return 1;
 }
 
@@ -2162,24 +2153,6 @@ static void setHevcEncDefaultParam(EncOpenParam *pEncOP,
 		  pHevcParam->hvsQpScale);
 	pHevcParam->hvsQpScaleEnable = (pHevcParam->hvsQpScale > 0) ? 1 : 0;
 
-	if (pCviEc->svcEnable) {
-		pHevcParam->cuLevelRCEnable = 0;
-		pHevcParam->hvsQPEnable = 0;
-		pHevcParam->cuLevelRCEnable = 0;
-		pHevcParam->hvsQPEnable = 0;
-		pHevcParam->hvsQpScale = 0;
-		pHevcParam->hvsQpScaleEnable = 0;
-		if (pEncOP->rcEnable == 1) {
-			pHevcParam->hvsQPEnable = 1;
-			pHevcParam->cuLevelRCEnable = (pCviEc->u32RowQpDelta > 0);
-			pHevcParam->initBufLevelx8 = 0;
-			pHevcParam->hvsQpScale =
-					(pCviEc->u32ThrdLv <= 4) ? (int)pCviEc->u32ThrdLv : 2;
-			CVI_VC_CFG("u32ThrdLv = %d, hvsQpScale = %d\n", pCviEc->u32ThrdLv,
-				  pHevcParam->hvsQpScale);
-			pHevcParam->hvsQpScaleEnable = (pHevcParam->hvsQpScale > 0) ? 1 : 0;
-		}
-	}
 	/* for CMD_ENC_RC_MIN_MAX_QP */
 	{
 		unsigned int MinQP = 8, MaxQP = 51;
@@ -2188,13 +2161,8 @@ static void setHevcEncDefaultParam(EncOpenParam *pEncOP,
 		if (pCviEc->u32MinIQp > 0 && pCviEc->u32MinIQp <= 51 &&
 		    pCviEc->u32MinIQp > pCviEc->u32MinQp)
 			MinQP = pCviEc->u32MinIQp;
-		if (pCviEc->svcEnable) {
-			pEncOP->userQpMinP = pCviEc->u32MinQp;
-			pEncOP->userQpMinI = pCviEc->u32MinIQp;
-		} else {
-			pEncOP->userQpMinP = MinQP;
-			pEncOP->userQpMinI = MinQP;
-		}
+		pEncOP->userQpMinP = MinQP;
+		pEncOP->userQpMinI = MinQP;
 
 		if (pCviEc->u32MaxQp > 0 && pCviEc->u32MaxQp <= 51)
 			MaxQP = pCviEc->u32MaxQp;
@@ -2202,13 +2170,8 @@ static void setHevcEncDefaultParam(EncOpenParam *pEncOP,
 		if (pCviEc->u32MaxIQp > 0 && pCviEc->u32MaxIQp <= 51 &&
 		    pCviEc->u32MaxIQp < pCviEc->u32MaxQp)
 			MaxQP = pCviEc->u32MaxIQp;
-		if (pCviEc->svcEnable) {
-			pEncOP->userQpMaxP = pCviEc->u32MaxQp;
-			pEncOP->userQpMaxI = pCviEc->u32MaxIQp;
-		} else {
-			pEncOP->userQpMaxP = MaxQP;
-			pEncOP->userQpMaxI = MaxQP;
-		}
+		pEncOP->userQpMaxP = MaxQP;
+		pEncOP->userQpMaxI = MaxQP;
 	}
 
 	CVI_VC_TRACE("minQP:%d maxQP:%d,minIQp:%d,maxIQp:%d\n",

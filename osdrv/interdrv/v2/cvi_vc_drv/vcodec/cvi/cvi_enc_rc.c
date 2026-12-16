@@ -65,15 +65,6 @@ static void _cviEncRc_setBitrateParam(stRcInfo *pRcInfo, EncOpenParam *pEncOP)
 		int motLv = pRcInfo->periodMotionLv;
 		int motBitRatio = 0, bitrateByMotLv = 0;
 
-		if (pEncOP->svc_enable && pEncOP->complex_scene_detect_en) {
-			minPercent = pRcInfo->periodDciLv <=
-						 pEncOP->complex_scene_low_th ?
-						 minPercent : pEncOP->middle_min_percent;
-			minPercent = pRcInfo->periodDciLv >=
-						 pEncOP->complex_scene_hight_th ?
-						 pEncOP->complex_min_percent : minPercent;
-		}
-
 		pRcInfo->lastMinPercent = minPercent;
 		motBitRatio =
 			(((100 - minPercent) * (motLv)) / 255) + minPercent;
@@ -304,15 +295,13 @@ int cviEncRc_Avbr_GetQpDelta(stRcInfo *pRcInfo, EncOpenParam *pEncOP)
 		int stillQp = pEncOP->maxStillQp;
 		int maxQp = (pEncOP->userQpMaxI + pEncOP->userQpMaxP) >> 1;
 		int ratio = CLIP3(0, 64, 64 - pRcInfo->periodMotionLvRaw);
-		if (pRcInfo->svcEnable)
-			qDiff = MIN(0, stillQp - pEncOP->userQpMaxI);
-		else
-			qDiff = MIN(0, stillQp - maxQp);
+
+		qDiff = MIN(0, stillQp - maxQp);
 
 		qDelta = (ratio * qDiff) >> 6;
 		pRcInfo->qDelta = qDelta;
 	} while (0);
-	return pRcInfo->svcEnable ? 0 : qDelta;
+	return qDelta;
 }
 
 BOOL cviEncRc_Avbr_CheckFrameSkip(stRcInfo *pRcInfo, EncOpenParam *pEncOP,
@@ -351,7 +340,6 @@ void cviEncRc_Open(stRcInfo *pRcInfo, EncOpenParam *pEncOP)
 {
 	pRcInfo->rcEnable = pEncOP->rcEnable;
 	pRcInfo->cviRcEn = pEncOP->cviRcEn;
-	pRcInfo->svcEnable = pEncOP->svc_enable;
 	if (!pRcInfo->rcEnable) {
 		return;
 	}
@@ -519,15 +507,9 @@ void cviEncRc_RcKernelEstimatePic(stRcInfo *pRcInfo, EncParam *pEncParam, int fr
 	pRcInfo->skipPicture = pEncParam->skipPicture;
 
 	if (pRcInfo->rcMode == RC_MODE_AVBR) {
-		if (!pRcInfo->svcEnable) {
-			maxQp = (pEncParam->is_idr_frame) ? pRcInfo->picIMaxQp : pRcInfo->picPMaxQp;
-			minQp = (pEncParam->is_idr_frame) ? pRcInfo->picIMinQp : pRcInfo->picPMinQp;
-			pEncParam->u32FrameQp = CLIP3(minQp, maxQp + pRcInfo->qDelta, pRcPicOut->qp);
-		} else if (pEncParam->is_idr_frame) {
-			pEncParam->u32FrameQp = CLIP3(pRcInfo->picIMinQp,
-						     pRcInfo->picIMaxQp + pRcInfo->qDelta,
-						     pRcPicOut->qp);
-		}
+		maxQp = (pEncParam->is_idr_frame) ? pRcInfo->picIMaxQp : pRcInfo->picPMaxQp;
+		minQp = (pEncParam->is_idr_frame) ? pRcInfo->picIMinQp : pRcInfo->picPMinQp;
+		pEncParam->u32FrameQp = CLIP3(minQp, maxQp + pRcInfo->qDelta, pRcPicOut->qp);
 	}
 }
 

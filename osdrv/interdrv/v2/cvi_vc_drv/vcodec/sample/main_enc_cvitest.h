@@ -45,7 +45,6 @@ enum TestEnc {
 	TE_ERR_ENC_H264_DBLK = -21,
 	TE_ERR_ENC_H265_DBLK = -22,
 	TE_ERR_ENC_H264_INTRA_PRED = -23,
-	TE_ERR_ENC_SVC_PARAM = -24,
 };
 
 #ifdef __cplusplus

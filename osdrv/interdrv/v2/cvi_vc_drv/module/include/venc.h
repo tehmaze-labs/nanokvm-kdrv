@@ -101,8 +101,6 @@ typedef struct _venc_chn_context {
 		VENC_H265_VUI_S h265Vui;
 	};
 	VENC_H264_INTRA_PRED_S h264IntraPred;
-	VENC_SVC_PARAM_S svcParam;
-	CVI_BOOL bSvcEnable;
 	venc_enc_ctx encCtx;
 	venc_chn_vars *pChnVars;
 	struct cvi_venc_vb_ctx *pVbCtx;

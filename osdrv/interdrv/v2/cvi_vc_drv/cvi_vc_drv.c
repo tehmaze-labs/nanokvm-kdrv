@@ -976,48 +976,6 @@ static long cvi_vc_drv_venc_ioctl(struct file *filp, u_int cmd, u_long arg)
 			s32Ret = CVI_FAILURE;
 		}
 	} break;
-	case CVI_VC_VENC_ENABLE_SVC: {
-		CVI_BOOL enable_svc = CVI_FALSE;
-
-		if (copy_from_user(&enable_svc, (CVI_BOOL *)arg,
-		   sizeof(CVI_BOOL)) != 0) {
-			break;
-		}
-		s32Ret = CVI_VENC_EnableSVC(minor, enable_svc);
-		if (s32Ret != CVI_SUCCESS) {
-			pr_err("CVI_VENC_EnableSVC with %d\n", s32Ret);
-			break;
-		}
-	} break;
-	case CVI_VC_VENC_SET_SVC_PARAM: {
-		VENC_SVC_PARAM_S stSvcParam;
-
-		if (copy_from_user(&stSvcParam, (VENC_SVC_PARAM_S *)arg,
-		   sizeof(VENC_SVC_PARAM_S)) != 0) {
-			break;
-		}
-
-		s32Ret = CVI_VENC_SetSvcParam(minor, &stSvcParam);
-		if (s32Ret != CVI_SUCCESS) {
-			pr_err("CVI_VENC_SET_SvcParam with %d\n", s32Ret);
-			break;
-		}
-	} break;
-	case CVI_VC_VENC_GET_SVC_PARAM: {
-		VENC_SVC_PARAM_S stSvcParam;
-
-		s32Ret = CVI_VENC_GetSvcParam(minor, &stSvcParam);
-
-		if (s32Ret != CVI_SUCCESS) {
-			pr_err("CVI_VENC_GET_SvcParam with %d\n", s32Ret);
-			break;
-		}
-
-		if (copy_to_user((VENC_SVC_PARAM_S *)arg, &stSvcParam,
-		   sizeof(VENC_SVC_PARAM_S)) != 0) {
-			s32Ret = CVI_FAILURE;
-		}
-	} break;
 #ifdef VC_DRIVER_TEST
 	case CVI_VC_ENCODE_MAIN_TEST: {
 		s32Ret = cvi_venc_test(arg);

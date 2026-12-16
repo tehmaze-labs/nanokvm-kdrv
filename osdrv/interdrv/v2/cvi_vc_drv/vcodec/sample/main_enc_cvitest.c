@@ -1418,15 +1418,6 @@ RETRY:
 
 			pTestEnc->encConfig.ctu_roiLevel_enable = 0;
 		}
-		// for ai output => roi level importance map
-		if (pTestEnc->encOP.svc_enable) {
-			cviSmartRoiLevelCfg(coreIdx,  &pTestEnc->encConfig,
-					   pEncParam, pEncOP,
-					   pTestEnc->vbRoi[pTestEnc->srcFrameIdx]
-					   .phys_addr, &pTestEnc->roiMapBuf[0],
-					   pTestEnc->frameIdx);
-
-		}
 #ifdef TEST_OTHER_QMAP
 		if (pTestEnc->encConfig.ctu_qpMap_enable) {
 			cviSetCtuQpMap(coreIdx, &pTestEnc->encConfig,
@@ -5322,61 +5313,6 @@ int cviVEncSbmSetting(stTestEncoder *pTestEnc, void *arg)
 	return 0;
 }
 
-int cviVEncSvcEnable(stTestEncoder *pTestEnc, void *arg)
-{
-	bool *svc_enable = (bool *)arg;
-	TestEncConfig *pEncCfg = &pTestEnc->encConfig;
-
-	pTestEnc->encOP.svc_enable = *svc_enable;
-	pEncCfg->cviEc.svcEnable = *svc_enable;
-	return 0;
-}
-
-int cviVEncSetSvcParam(stTestEncoder *pTestEnc, void *arg)
-{
-	TestEncConfig *pEncCfg = &pTestEnc->encConfig;
-	cviSvcParam *svc_param = &pEncCfg->cviEc.svcParam;
-	cviSvcParam *pSrc = (cviSvcParam *)arg;
-
-	CVI_VC_IF("\n");
-
-	if (pSrc == NULL) {
-		CVI_VC_ERR("no svc param data\n");
-		return TE_ERR_ENC_SVC_PARAM;
-	}
-
-	memcpy(svc_param, pSrc, sizeof(cviSvcParam));
-	pTestEnc->encOP.fg_protect_en = svc_param->fg_protect_en;
-	pTestEnc->encOP.fg_dealt_qp =  svc_param->fg_dealt_qp;
-	pTestEnc->encOP.complex_scene_detect_en =  svc_param->complex_scene_detect_en;
-	pTestEnc->encOP.complex_scene_low_th =  svc_param->complex_scene_low_th;
-	pTestEnc->encOP.complex_scene_hight_th =  svc_param->complex_scene_hight_th;
-	pTestEnc->encOP.middle_min_percent =  svc_param->middle_min_percent;
-	pTestEnc->encOP.complex_min_percent =  svc_param->complex_min_percent;
-	pTestEnc->encOP.smart_ai_en =  svc_param->smart_ai_en;
-	return 0;
-}
-
-int cviVEncShowRcRealInfo(stTestEncoder *pTestEnc, void *arg)
-{
-	stRcInfo *pRcInfo = &pTestEnc->handle->rcInfo;
-	struct seq_file *m = (struct seq_file *)arg;
-
-	seq_printf(
-			m,
-			"realBitrate: %d\t minPercent: %d\t MotionLv: %d\t senecCplx: %d\n",
-			pRcInfo->targetBitrate, pRcInfo->lastMinPercent,
-			pRcInfo->lastPeriodMotionLv, pRcInfo->periodDciLv);
-
-	seq_printf(
-			m,
-			"rcMinIqp: %d\t rcMaxIqp: %d\t rcMinqp: %d\t rcMaxqp: %d\t cur_qp: %d\n",
-			pRcInfo->rcKerInfo.minIQp, pRcInfo->rcKerInfo.maxIQp,
-			pRcInfo->rcKerInfo.minQp, pRcInfo->rcKerInfo.maxQp,
-			pRcInfo->rcPicOut.qp);
-	return 0;
-}
-
 typedef struct _CVI_VENC_IOCTL_OP_ {
 	int opNum;
 	int (*ioctlFunc)(stTestEncoder *pTestEnc, void *arg);
@@ -5430,9 +5366,6 @@ CVI_VENC_IOCTL_OP cviIoctlOp[] = {
 	{ CVI_H26X_OP_SET_H264_INTRA_PRED, cviVEncSetH264IntraPred },
 	{ CVI_H26X_OP_DROP_FRAME, cviVEncDropFrame},
 	{ CVI_H26X_OP_SET_SBM_SETTING, cviVEncSbmSetting},
-	{ CVI_H26X_OP_SET_ENABLE_SVC, cviVEncSvcEnable},
-	{ CVI_H26X_OP_SET_SVC_PARAM, cviVEncSetSvcParam},
-	{ CVI_H26X_OP_GET_RC_REAL_INFO, cviVEncShowRcRealInfo},
 };
 
 int cviVEncIoctl(void *handle, int op, void *arg)
@@ -5754,15 +5687,6 @@ static void initEncConfigByCtx(TestEncConfig *pEncConfig, cviInitEncConfig *pIni
 		pCviEc->virtualIPeriod = pInitEncCfg->virtualIPeriod;
 		CVI_VC_CFG("virtualIPeriod = %d\n", pCviEc->virtualIPeriod);
 	}
-	pCviEc->svcEnable = pInitEncCfg->svc_enable;
-	pCviEc->svcParam.fg_protect_en = pInitEncCfg->fg_protect_en;
-	pCviEc->svcParam.fg_dealt_qp = pInitEncCfg->fg_dealt_qp;
-	pCviEc->svcParam.complex_scene_detect_en = pInitEncCfg->complex_scene_detect_en;
-	pCviEc->svcParam.complex_scene_low_th = pInitEncCfg->complex_scene_low_th;
-	pCviEc->svcParam.complex_scene_hight_th = pInitEncCfg->complex_scene_hight_th;
-	pCviEc->svcParam.middle_min_percent = pInitEncCfg->middle_min_percent;
-	pCviEc->svcParam.complex_min_percent = pInitEncCfg->complex_min_percent;
-	pCviEc->svcParam.smart_ai_en = pInitEncCfg->smart_ai_en;
 	strcpy(pEncConfig->bitstreamFileName, BS_NAME);
 	strcpy(pEncConfig->yuvFileName, YUV_NAME);
 
