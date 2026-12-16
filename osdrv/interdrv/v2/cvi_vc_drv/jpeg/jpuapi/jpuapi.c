@@ -1512,22 +1512,8 @@ JpgRet JPU_EncUpdateBitstreamBuffer(JpgEncHandle handle, int size)
 
 JpgRet JPU_EncIssueStop(JpgEncHandle handle)
 {
-	JpgInst *pJpgInst = handle;
-	JpgRet ret;
-
-	ret = CheckJpgInstValidity(handle);
-	if (ret != JPG_RET_SUCCESS)
-		return ret;
-
-	if (pJpgInst != GetJpgPendingInst()) {
-		return JPG_RET_WRONG_CALL_SEQUENCE;
-	}
-
-	JpgSetClockGate(1);
-	JpuWriteReg(MJPEG_PIC_START_REG, 1 << JPG_START_STOP);
-	ClearJpgPendingInst();
-	JpgSetClockGate(0);
-	return JPG_RET_SUCCESS;
+	/* KD-S2 D3: as stock, the pending instance is not cleared here */
+	return JPU_DecIssueStop(handle);
 }
 
 JpgRet JPU_EncCompleteStop(JpgEncHandle handle)
