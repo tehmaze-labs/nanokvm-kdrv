@@ -4686,6 +4686,20 @@ CVI_S32 CVI_VENC_SetRoiAttr(VENC_CHN VeChn, const VENC_ROI_ATTR_S *pstRoiAttr)
 
 	enType = pChnHandle->pChnAttr->stVencAttr.enType;
 
+	/* KD-S2 D7: H.265 ROI checks of the shipped module (QP 0 passes) */
+	if (enType == PT_H265) {
+		if (!pstRoiAttr->bAbsQp &&
+		    (pstRoiAttr->s32Qp < -8 || pstRoiAttr->s32Qp > 0)) {
+			CVI_VENC_ERR("[H265] if ROI MODE == 0, -8 <= QP < 0\n");
+			return CVI_FAILURE;
+		}
+		if (pChnHandle->pChnAttr->stRcAttr.enRcMode ==
+		    VENC_RC_MODE_H265FIXQP) {
+			CVI_VENC_ERR("[H265]ROI does not support FIX QP mode.\n");
+			return CVI_FAILURE;
+		}
+	}
+
 	if (pEncCtx->base.ioctl && (enType == PT_H264 || enType == PT_H265)) {
 		cviRoiParam RoiParam;
 		memset(&RoiParam, 0x0, sizeof(cviRoiParam));
