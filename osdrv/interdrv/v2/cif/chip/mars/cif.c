@@ -2892,7 +2892,9 @@ static int _init_resource(struct platform_device *pdev)
 		if (link->snsr_rst_pin < 0)
 			break;
 
-		if (gpio_request(link->snsr_rst_pin, "snsr-rst-gpio"))
+		/* NanoKVM: devm, so unload releases it and a reload can take it again. */
+		if (devm_gpio_request(&pdev->dev, link->snsr_rst_pin,
+				      "snsr-rst-gpio"))
 			return 0;
 
 		dev_info(&pdev->dev, "rst_pin = %d, pol = %d\n",
