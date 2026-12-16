@@ -85,6 +85,16 @@ static unsigned int max_mac_clk = 594;
 module_param(max_mac_clk, uint, 0644);
 MODULE_PARM_DESC(max_mac_clk, "max mac clk");
 
+/*
+ * NanoKVM: the sensor reset of link 0 is a fixed GPIO, not the DT's
+ * "snsr-reset". The Cube's DT names GPIO 353 there, which is the HDMI bridge
+ * interrupt line (LT-INT); the stock module uses GPIO 361, not active-low,
+ * and no reset pin for the other links (KD-S1 section 7).
+ */
+static int snsr_rst_gpio = 361;
+module_param(snsr_rst_gpio, int, 0444);
+MODULE_PARM_DESC(snsr_rst_gpio, "global GPIO number of the link 0 sensor reset, -1 for none");
+
 static int cif_set_output_clk_edge(struct cvi_cif_dev *dev,
 				   struct clk_edge_s *clk_edge);
 
@@ -2869,8 +2879,16 @@ static int _init_resource(struct platform_device *pdev)
 		link = &dev->link[i];
 		link->dev = &pdev->dev;
 		link->mac_clk = RX_MAC_CLK_400M;
-		link->snsr_rst_pin = of_get_named_gpio_flags(pdev->dev.of_node,
-				"snsr-reset", i, &link->snsr_rst_pol);
+		/* NanoKVM: fixed pin for link 0, none for the others. */
+		link->snsr_rst_pin = (i == 0 && gpio_is_valid(snsr_rst_gpio)) ?
+				     snsr_rst_gpio : -ENOENT;
+		link->snsr_rst_pol = 0;
+		if (cif_lt_int_uses_gpio(link->snsr_rst_pin)) {
+			dev_warn(&pdev->dev,
+				 "sensor reset GPIO %d is the LT-INT line, not used\n",
+				 link->snsr_rst_pin);
+			link->snsr_rst_pin = -EBUSY;
+		}
 		if (link->snsr_rst_pin < 0)
 			break;
 
