@@ -1388,7 +1388,7 @@ RETRY:
 	if (pEncOP->bitstreamFormat == STD_HEVC) {
 		TestEncConfig *pEncConfig = &pTestEnc->encConfig;
 
-		/* KD-S2 4.6: QP map, ROI from the motion map */
+		/* KD-S2 4.6: QP map, then ROI from the motion map or the SDK */
 		if (pEncConfig->ctu_qpMap_enable) {
 			if (pEncConfig->cviEc.bQpMapValid) {
 				cviSetCtuQpMap(coreIdx, pEncConfig,
@@ -1410,6 +1410,18 @@ RETRY:
 					 pTestEnc->vbRoi[pTestEnc->srcFrameIdx].phys_addr,
 					 &pTestEnc->roiMapBuf[0], pEncParam,
 					 pTestEnc->frameIdx);
+		} else if (pEncConfig->cviApiMode == API_MODE_SDK) {
+			/* KD-S2 4.6 step 3: ROI rectangles set through the SDK */
+			Int32 base_qp =
+				pTestEnc->handle->CodecInfo->encInfo.pic_ctu_avg_qp;
+
+			cviSetWaveRoiBySdk(pEncConfig, pEncParam,
+					   &pTestEnc->encOP, base_qp);
+			setRoiMapFromBoundingBox(coreIdx, pEncConfig,
+						 &pTestEnc->encOP,
+						 pTestEnc->vbRoi[pTestEnc->srcFrameIdx].phys_addr,
+						 &pTestEnc->roiMapBuf[0], pEncParam,
+						 MAX_CTU_NUM);
 		}
 	}
 

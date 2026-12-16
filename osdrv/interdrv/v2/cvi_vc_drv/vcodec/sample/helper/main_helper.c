@@ -1671,6 +1671,134 @@ void setRoiMapFromMap(int coreIdx, TestEncConfig *pEncConfig,
 #endif
 }
 
+/*
+ * KD-S2 4.4: turn the SDK ROI rectangles stored in EncParam by
+ * CVI_H26X_OP_SET_ROI_PARAM into CTU regions and importance levels for
+ * setRoiMapFromBoundingBox(). H.265 only.
+ */
+void cviSetWaveRoiBySdk(TestEncConfig *pEncConfig, EncParam *param,
+			EncOpenParam *pEncOP, Int32 base_qp)
+{
+	BOOL new_levels = TRUE;
+	Int32 i, level;
+
+	if (param->roi_request) {
+		Int32 max_w = (pEncOP->picWidth >> 6) - 1;
+		Int32 max_h = (pEncOP->picHeight >> 6) - 1;
+		Int32 left, top, w, h, count = 0;
+
+		for (i = 0; i < ARRAY_SIZE(param->roi_enable); i++) {
+			VpuRect *rect = &pEncConfig->region[i];
+
+			if (!param->roi_enable[i]) {
+				rect->left = 0;
+				rect->top = 0;
+				rect->right = 0;
+				rect->bottom = 0;
+				continue;
+			}
+			left = CLIP3(0, max_w, param->roi_rect_x[i] >> 6);
+			top = CLIP3(0, max_h, param->roi_rect_y[i] >> 6);
+			w = (Int32)((param->roi_rect_width[i] + 63) >> 6);
+			h = (Int32)((param->roi_rect_height[i] + 63) >> 6);
+			rect->left = left;
+			rect->top = top;
+			rect->right = CLIP3(0, max_w, left + w - 1);
+			rect->bottom = CLIP3(0, max_h, top + h - 1);
+			count++;
+		}
+		pEncConfig->actRegNum = ARRAY_SIZE(param->roi_enable);
+		pEncConfig->roi_enable = count > 0;
+		param->roi_request = FALSE;
+	} else if (param->roi_base_qp == base_qp) {
+		new_levels = FALSE;
+	}
+
+	if (!pEncConfig->roi_enable)
+		return;
+
+	for (i = 0; new_levels && i < ARRAY_SIZE(param->roi_enable); i++) {
+		if (!param->roi_enable[i])
+			level = 0;
+		else if (param->roi_qp_mode[i] == 1)
+			level = (base_qp < 1 || base_qp > 51) ?
+				0 : CLIP3(0, 7, base_qp - param->roi_qp[i]);
+		else
+			level = CLIP3(0, 7, -param->roi_qp[i]);
+		pEncConfig->roiLevel[i] = level;
+	}
+
+	param->roi_base_qp = base_qp;
+	pEncConfig->roi_delta_qp = 1;
+}
+
+/*
+ * KD-S2 4.3: write the ROI importance map of the regions set by
+ * cviSetWaveRoiBySdk() and point the H.265 CTU options at it. Writes
+ * maxCtuNum bytes, as the shipped module does. Always returns TRUE.
+ */
+int setRoiMapFromBoundingBox(int coreIdx, TestEncConfig *pEncConfig,
+			     EncOpenParam *pEncOP, PhysicalAddress addrRoiMap,
+			     Uint8 *roiMapBuf, EncParam *encParam,
+			     int maxCtuNum)
+{
+	HevcCtuOptParam *opt = &encParam->ctuOptParam;
+	Uint32 stride, rows;
+
+	if (!pEncConfig->roi_enable || encParam->srcEndFlag == 1)
+		return TRUE;
+
+	stride = (pEncOP->picWidth + 63) >> 6;
+	rows = (pEncOP->picHeight + 63) >> 6;
+
+	opt->roiEnable = pEncConfig->actRegNum ? pEncConfig->roi_enable : 0;
+	opt->roiDeltaQp = pEncConfig->roi_delta_qp;
+	opt->mapEndian = VDI_LITTLE_ENDIAN;
+	opt->mapStride = stride;
+	opt->addrRoiCtuMap = addrRoiMap;
+
+	if (opt->roiEnable) {
+		GenRegionToMap(pEncConfig->region, pEncConfig->roiLevel,
+			       pEncConfig->actRegNum, stride, rows, roiMapBuf);
+		vdi_write_memory(coreIdx, opt->addrRoiCtuMap, roiMapBuf,
+				 maxCtuNum, opt->mapEndian);
+	}
+
+	return TRUE;
+}
+
+/*
+ * KD-S2 4.5: CTU QP map from the configured regions. The shipped module
+ * has this function but never calls it (cviSetCtuQpMap is the one in
+ * use); it is kept for symbol parity. Always returns TRUE.
+ */
+int setCtuQpMap(int coreIdx, TestEncConfig *pEncConfig, EncOpenParam *pEncOP,
+		PhysicalAddress addrCtuQpMap, Uint8 *ctuQpMapBuf,
+		EncParam *encParam, int maxCtuNum)
+{
+	HevcCtuOptParam *opt = &encParam->ctuOptParam;
+
+	if (!pEncConfig->ctu_qpMap_enable || encParam->srcEndFlag == 1)
+		return TRUE;
+
+	opt->addrCtuQpMap = addrCtuQpMap;
+	opt->mapEndian = VDI_LITTLE_ENDIAN;
+	opt->mapStride = (pEncOP->picWidth + 63) >> 6;
+	opt->ctuQpEnable = pEncConfig->ctu_qpMap_enable;
+
+	if (opt->ctuQpEnable) {
+		GenRegionToQpMap(pEncConfig->region, pEncConfig->ctuQp,
+				 pEncConfig->actRegNum,
+				 pEncOP->EncStdParam.hevcParam.intraQP,
+				 opt->mapStride, (pEncOP->picHeight + 63) >> 6,
+				 ctuQpMapBuf);
+		vdi_write_memory(coreIdx, opt->addrCtuQpMap, ctuQpMapBuf,
+				 maxCtuNum, opt->mapEndian);
+	}
+
+	return TRUE;
+}
+
 int checkParamRestriction(Uint32 productId, TestEncConfig *pEncConfig)
 {
 	CVI_VC_TRACE("IN, productId = 0x%X\n", productId);

@@ -1736,6 +1736,15 @@ void GenRegionToMap980(VpuRect *region, /**< The size of the ROI region (start
 void setRoiMapFromMap(int coreIdx, TestEncConfig *pEncConfig,
 		      EncOpenParam *pEncOP, PhysicalAddress addrRoiMap,
 		      Uint8 *roiMapBuf, EncParam *encParam, int frmNum);
+void cviSetWaveRoiBySdk(TestEncConfig *pEncConfig, EncParam *param,
+			EncOpenParam *pEncOP, Int32 base_qp);
+int setRoiMapFromBoundingBox(int coreIdx, TestEncConfig *pEncConfig,
+			     EncOpenParam *pEncOP, PhysicalAddress addrRoiMap,
+			     Uint8 *roiMapBuf, EncParam *encParam,
+			     int maxCtuNum);
+int setCtuQpMap(int coreIdx, TestEncConfig *pEncConfig, EncOpenParam *pEncOP,
+		PhysicalAddress addrCtuQpMap, Uint8 *ctuQpMapBuf,
+		EncParam *encParam, int maxCtuNum);
 
 #define VUI_HRD_RBSP_BUF_SIZE 0x4000
 #define SEI_NAL_DATA_BUF_SIZE 0x4000
