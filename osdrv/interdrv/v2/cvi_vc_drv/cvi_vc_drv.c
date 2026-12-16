@@ -1291,9 +1291,10 @@ static unsigned int cvi_vc_drv_poll(struct file *filp,
 
 	CVI_VENC_GetChnAttr(minor, &stChnAttr);
 
+	/* KD-S2 D1: JPEG/MJPEG readiness is the JPU interrupt flag */
 	if ((stChnAttr.stVencAttr.enType == PT_JPEG ||
-	     stChnAttr.stVencAttr.enType == PT_MJPEG)
-		 && (cviGetLeftStreamFrames(minor) > 0)) {
+	     stChnAttr.stVencAttr.enType == PT_MJPEG) &&
+	    jpu_get_interrupt_flag(minor)) {
 		mask |= POLLIN | POLLRDNORM;
 	}
 	if (((stChnAttr.stVencAttr.enType == PT_H265 ||
