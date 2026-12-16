@@ -2739,8 +2739,6 @@ CVI_S32 CVI_VENC_SendFrameEx(VENC_CHN VeChn,
 	       sizeof(USER_RC_INFO_S));
 
 	puri->bQpMapValid = pChnVars->stUserRcInfo.bQpMapValid;
-	puri->bRoiBinValid = pChnVars->stUserRcInfo.bRoiBinValid;
-	puri->roideltaqp = pChnVars->stUserRcInfo.roideltaqp;
 	puri->u64QpMapPhyAddr = pChnVars->stUserRcInfo.u64QpMapPhyAddr;
 
 	CVI_VENC_CFG("bQpMapValid = %d\n", puri->bQpMapValid);

@@ -968,12 +968,8 @@ static CVI_S32 vidEnc_enc_one_pic(CVI_VOID *ctx,
 	cviEncOnePicCfg *pPicCfg = &encOnePicCfg;
 	CVIFRAMEBUF srcInfo, *psi = &srcInfo;
 	struct vb_s *blk = (struct vb_s *)pstFrame->stVFrame.pPrivateData;
-	CVI_U8 *mtable = kzalloc(MO_TBL_SIZE, GFP_ATOMIC);
-
-	if (!mtable) {
-		CVI_VENC_SRC("fail to kzalloc(%d)\n", MO_TBL_SIZE);
-		return CVI_FAILURE;
-	}
+	/* KD-S2 D6: 256-byte motion table on the stack, no heap allocation */
+	CVI_U8 mtable[MO_TBL_SIZE] = { 0 };
 
 	memset(pPicCfg, 0, sizeof(cviEncOnePicCfg));
 	setSrcInfo(psi, pEncCtx, pstFrame);
@@ -1007,7 +1003,6 @@ static CVI_S32 vidEnc_enc_one_pic(CVI_VOID *ctx,
 	if (pEncCtx->base.rcMode <= RC_MODE_AVBR) {
 		if (blk) {
 			pPicCfg->picMotionLevel = blk->buf.motion_lv;
-			pPicCfg->picDciLv = blk->buf.dci_lv;
 			pPicCfg->picMotionMap = mtable;
 			pPicCfg->picMotionMapSize = MO_TBL_SIZE;
 			memcpy(mtable, blk->buf.motion_table, MO_TBL_SIZE);
@@ -1023,7 +1018,6 @@ static CVI_S32 vidEnc_enc_one_pic(CVI_VOID *ctx,
 
 	status = cviVEncEncOnePic(pEncCtx->ext.vid.pHandle, pPicCfg,
 				  s32MilliSec);
-	kfree(mtable);
 
 	if (status == ENC_TIMEOUT)
 		return CVI_ERR_VENC_BUSY;

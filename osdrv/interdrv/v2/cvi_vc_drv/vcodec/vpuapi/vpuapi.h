@@ -4819,7 +4819,6 @@ VPU core index number
 	int minQpDelta;
 	// avbr
 	int picMotionLevel; // 8 bit frame motion lv from ISP
-	int picDciLv;
 	unsigned char *picMotionMap;
 	int picMotionMapSize;
 	int minStillPercent;

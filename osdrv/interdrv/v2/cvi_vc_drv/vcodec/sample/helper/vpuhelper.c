@@ -1824,7 +1824,6 @@ Int32 GetEncOpenParamDefault(EncOpenParam *pEncOP, TestEncConfig *pEncConfig)
 
 	// for AVBR
 	pEncOP->picMotionLevel = 32;
-	pEncOP->picDciLv = 0;
 	pEncOP->minStillPercent = pCviEc->s32MinStillPercent;
 	pEncOP->motionSensitivy = pCviEc->u32MotionSensitivity;
 	pEncOP->maxStillQp = pCviEc->u32MaxStillQP;

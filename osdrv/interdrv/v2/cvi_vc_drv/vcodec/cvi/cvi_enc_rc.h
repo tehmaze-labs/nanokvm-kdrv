@@ -67,9 +67,6 @@ typedef struct _stRcInfo_ {
 	BOOL isLastPicI;
 	int avbrChangeValidCnt;
 	int qDelta;
-	int picDciLvWindow[AVBR_MAX_BITRATE_WIN];
-	int periodDciLv;
-	int lastPeriodDciLv;
 	// maxIprop
 	int maxIPicBit;
 	stRQModel IntraRqMdl;

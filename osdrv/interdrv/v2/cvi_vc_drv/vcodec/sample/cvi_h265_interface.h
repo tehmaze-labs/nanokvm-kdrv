@@ -152,7 +152,6 @@ typedef struct _cviEncOnePicCfg_ {
 	int cbcrInterleave;
 	int nv21;
 	int picMotionLevel;
-	int picDciLv;
 	unsigned char *picMotionMap;
 	int picMotionMapSize;
 	uint64_t u64Pts;
@@ -443,8 +442,6 @@ typedef struct _cvi_h265Dblk_ {
 
 typedef struct _cviUserRcInfo_ {
 	unsigned int bQpMapValid;
-	unsigned int bRoiBinValid;
-	int roideltaqp;
 	PhysicalAddress u64QpMapPhyAddr;
 } cviUserRcInfo;
 

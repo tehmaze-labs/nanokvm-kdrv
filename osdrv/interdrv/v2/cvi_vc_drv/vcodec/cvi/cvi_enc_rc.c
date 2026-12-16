@@ -75,8 +75,8 @@ static void _cviEncRc_setBitrateParam(stRcInfo *pRcInfo, EncOpenParam *pEncOP)
 		pRcInfo->targetBitrate =
 			(bitrateByMotLv * pEncOP->changePos) / 100;
 		pRcInfo->maximumBitrate = pEncOP->bitRate;
-		CVI_VC_INFO("minPercent %d new targetBitrate = %d periodDciLv %d\n",
-			   minPercent, pRcInfo->targetBitrate, pRcInfo->periodDciLv);
+		CVI_VC_INFO("minPercent %d new targetBitrate = %d\n",
+			    minPercent, pRcInfo->targetBitrate);
 	} else {
 		pRcInfo->targetBitrate = pEncOP->bitRate;
 	}
@@ -207,16 +207,6 @@ static int calc_avg_motionLv(stRcInfo *pRcInfo)
 	return CLIP3(0, 255, (accum / winSize));
 }
 
-static int calc_avg_dcilv(stRcInfo *pRcInfo)
-{
-	int winSize = pRcInfo->bitrateChangePeriod;
-	int accum = 0, idx = 0;
-
-	for (idx = 0; idx < winSize; idx++)
-		accum += pRcInfo->picDciLvWindow[idx % winSize];
-	return accum / winSize;
-}
-
 BOOL cviEnc_Avbr_PicCtrl(stRcInfo *pRcInfo, EncOpenParam *pEncOP, int frameIdx)
 {
 	BOOL changeBrEn = FALSE;
@@ -233,11 +223,8 @@ BOOL cviEnc_Avbr_PicCtrl(stRcInfo *pRcInfo, EncOpenParam *pEncOP, int frameIdx)
 
 	pEncOP->picMotionLevel = coring_out;
 	pRcInfo->picMotionLvWindow[frameIdx % winSize] = pEncOP->picMotionLevel;
-	pRcInfo->picDciLvWindow[frameIdx % winSize] = pEncOP->picDciLv;
 	pRcInfo->avbrChangeBrEn = FALSE;
 	coring_gain = pEncOP->motionSensitivy;
-	pRcInfo->lastPeriodDciLv = pRcInfo->periodDciLv;
-	pRcInfo->periodDciLv = calc_avg_dcilv(pRcInfo);
 	pRcInfo->periodMotionLvRaw = calc_avg_motionLv(pRcInfo);
 	pRcInfo->periodMotionLv =
 		CLIP3(0, 255, (pRcInfo->periodMotionLvRaw * coring_gain) / 10);
@@ -259,13 +246,11 @@ BOOL cviEnc_Avbr_PicCtrl(stRcInfo *pRcInfo, EncOpenParam *pEncOP, int frameIdx)
 					      (pRcInfo->periodMotionLv -
 					 pRcInfo->lastPeriodMotionLv) >>
 						4;
-		int diffDciLv = abs(pRcInfo->lastPeriodDciLv - pRcInfo->periodDciLv);
 
 		changeBrEn =
 			(diffMotLv >= 1) || (pRcInfo->periodMotionLv == 0 &&
 					     pRcInfo->lastPeriodMotionLv > 0 &&
-					     pRcInfo->lastPeriodMotionLv <= 16) ||
-						 (diffDciLv >= 80);
+					     pRcInfo->lastPeriodMotionLv <= 16);
 		MotionLvLower = CLIP3(
 			0, 255, pRcInfo->lastPeriodMotionLv - MOT_LOWER_THR);
 		pRcInfo->periodMotionLv =

@@ -1549,8 +1549,6 @@ typedef struct _cviEncCfg_ {
 	unsigned int u32RowQpDelta;
 	Uint8 *pu8QpMap;
 	BOOL bQpMapValid;
-	BOOL bRoiBinValid;
-	int roideltaqp;
 	unsigned int enSuperFrmMode;
 	unsigned int u32SuperIFrmBitsThr;
 	unsigned int u32SuperPFrmBitsThr;
@@ -1645,6 +1643,7 @@ typedef struct TestEncConfig_struct {
 	char roi_file_name[MAX_FILE_PATH];
 	int roi_enable;
 	int roi_delta_qp;
+	int roi_cfg_type; /* 1: ROI from the motion map (KD-S2 4.6) */
 
 	char ctumode_file_name[MAX_FILE_PATH];
 	int ctu_mode_enable;
@@ -1653,7 +1652,6 @@ typedef struct TestEncConfig_struct {
 	char ctuqp_file_name[MAX_FILE_PATH];
 
 	int ctu_qpMap_enable;
-	int ctu_roiLevel_enable;
 	int ctuQp[MAX_ROI_NUMBER];
 
 	// char user_data_file_name[MAX_FILE_PATH];
@@ -1735,11 +1733,6 @@ void GenRegionToMap980(VpuRect *region, /**< The size of the ROI region (start
 #endif
 #endif
 
-int cviSetCtuRoiLevelMap(int coreIdx, TestEncConfig *pEncConfig,
-			EncOpenParam *pEncOP, PhysicalAddress addrRoiMap,
-			Uint8 *roiMapBuf, EncParam *encParam,
-			int maxCtuNum);
-
 void setRoiMapFromMap(int coreIdx, TestEncConfig *pEncConfig,
 		      EncOpenParam *pEncOP, PhysicalAddress addrRoiMap,
 		      Uint8 *roiMapBuf, EncParam *encParam, int frmNum);
@@ -1769,10 +1762,6 @@ void GenRegionToQpMap(
 int checkParamRestriction(Uint32 productId, TestEncConfig *pEncConfig);
 
 void cviSetCodaRoiBySdk(EncParam *param, EncOpenParam *pEncOP, Int32 base_qp);
-void GenRoiLevelMap(TestEncConfig *pEncConfig, EncParam *param,
-		   EncOpenParam *pEncOP, Int32 base_qp, Uint8 *roiCtuMap);
-void GenQpMap(TestEncConfig *pEncConfig, EncParam *param,
-	     EncOpenParam *pEncOP,  Uint8 *QpMapBuf);
 
 int allocateRoiMapBuf(int coreIdx, TestEncConfig *pEncConfig,
 		      vpu_buffer_t *vbROi, int srcFbNum, int ctuNum);
@@ -1792,11 +1781,6 @@ int allocateCtuQpMapBuf(int coreIdx, TestEncConfig *pEncConfig,
 int cviSetCtuQpMap(int coreIdx, TestEncConfig *pEncConfig, EncOpenParam *pEncOP,
 		   PhysicalAddress addrCtuQpMap, Uint8 *ctuQpMapBuf,
 		   EncParam *encParam, int maxCtuNum);
-
-int cviSmartRoiLevelCfg(int coreIdx, TestEncConfig *pEncConfig,
-			EncParam *pEncParam,  EncOpenParam *pEncOP,
-			PhysicalAddress addrRoiMap, Uint8 *roiMapBuf,
-			int frmNum);
 
 #ifdef SUPPORT_HOST_RC_PARAM
 #ifdef REDUNDENT_CODE

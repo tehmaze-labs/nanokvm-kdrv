@@ -1386,81 +1386,31 @@ RETRY:
 
 	// set ROI map/qp map in dram for hevc encode
 	if (pEncOP->bitstreamFormat == STD_HEVC) {
-		// for qp Map
-		if (pTestEnc->encConfig.ctu_qpMap_enable) {
-			TestEncConfig *pEncConfig = &pTestEnc->encConfig;
+		TestEncConfig *pEncConfig = &pTestEnc->encConfig;
 
+		/* KD-S2 4.6: QP map, ROI from the motion map */
+		if (pEncConfig->ctu_qpMap_enable) {
 			if (pEncConfig->cviEc.bQpMapValid) {
-				cviSetCtuQpMap(coreIdx, &pTestEnc->encConfig,
-					&pTestEnc->encOP,
-					pTestEnc->vbCtuQp[pTestEnc->srcFrameIdx].phys_addr,
-					pEncConfig->cviEc.pu8QpMap, pEncParam,
-					MAX_CTU_NUM);
+				cviSetCtuQpMap(coreIdx, pEncConfig,
+					       &pTestEnc->encOP,
+					       pTestEnc->vbCtuQp[pTestEnc->srcFrameIdx].phys_addr,
+					       pEncConfig->cviEc.pu8QpMap, pEncParam,
+					       MAX_CTU_NUM);
 			}
-
-		}
-		//for roiLevel Map
-		if (pTestEnc->encConfig.ctu_roiLevel_enable) {
-			int baseQp = pTestEnc->handle->CodecInfo->encInfo.pic_ctu_avg_qp;
-
-			if (baseQp == 0) {  //if first frame, rc have not been started
-				baseQp = pTestEnc->encOP.RcInitialQp;
-			}
-			CVI_VC_TRACE("roi cfg is 1");
-			CVI_VC_TRACE("baseQp:%d\n", baseQp);
-			GenRoiLevelMap(&pTestEnc->encConfig, pEncParam,
-				      &pTestEnc->encOP, baseQp,  &pTestEnc->roiMapBuf[0]);
-
-			cviSetCtuRoiLevelMap(coreIdx, &pTestEnc->encConfig,
-					    &pTestEnc->encOP,
-					    pTestEnc->vbRoi[pTestEnc->srcFrameIdx].phys_addr,
-					    &pTestEnc->roiMapBuf[0], pEncParam, MAX_CTU_NUM);
-
-			pTestEnc->encConfig.ctu_roiLevel_enable = 0;
-		}
-#ifdef TEST_OTHER_QMAP
-		if (pTestEnc->encConfig.ctu_qpMap_enable) {
-			cviSetCtuQpMap(coreIdx, &pTestEnc->encConfig,
-				       &pTestEnc->encOP,
-				       pTestEnc->vbCtuQp[pTestEnc->srcFrameIdx]
-					       .phys_addr,
-				       pCviEc->pu8QpMap, pEncParam,
-				       MAX_CTU_NUM);
 		} else {
 			osal_memset(&pEncParam->ctuOptParam, 0,
 				    sizeof(HevcCtuOptParam));
-			if ((pTestEnc->encConfig.roi_cfg_type == 1 &&
-			     pTestEnc->encConfig.cviApiMode ==
-				     API_MODE_DRIVER) ||
-			    (pTestEnc->encOP.bgEnhanceEn == TRUE &&
-			     pTestEnc->encConfig.cviApiMode == API_MODE_SDK)) {
-				setRoiMapFromMap(
-					coreIdx, &pTestEnc->encConfig,
-					&pTestEnc->encOP,
-					pTestEnc->vbRoi[pTestEnc->srcFrameIdx]
-						.phys_addr,
-					&pTestEnc->roiMapBuf[0], pEncParam,
-					MAX_CTU_NUM);
-			} else {
-				if (pTestEnc->encConfig.cviApiMode !=
-				    API_MODE_DRIVER) {
-					GenRoiLevelMap(
-						&pTestEnc->encConfig, pEncParam,
-						&pTestEnc->encOP,
-						pTestEnc->handle->CodecInfo
-							->encInfo
-							.pic_ctu_avg_qp);
-				}
-				cviSetCtuRoiLevelMap(
-					coreIdx, &pTestEnc->encConfig,
-					&pTestEnc->encOP,
-					pTestEnc->vbRoi[pTestEnc->srcFrameIdx]
-						.phys_addr,
-					&pTestEnc->roiMapBuf[0], pEncParam,
-					MAX_CTU_NUM);
-			}
 		}
-#endif
+
+		if ((pEncConfig->roi_cfg_type == 1 &&
+		     pEncConfig->cviApiMode == API_MODE_DRIVER) ||
+		    (pTestEnc->encOP.bgEnhanceEn &&
+		     pEncConfig->cviApiMode == API_MODE_SDK)) {
+			setRoiMapFromMap(coreIdx, pEncConfig, &pTestEnc->encOP,
+					 pTestEnc->vbRoi[pTestEnc->srcFrameIdx].phys_addr,
+					 &pTestEnc->roiMapBuf[0], pEncParam,
+					 pTestEnc->frameIdx);
+		}
 	}
 
 #ifdef TEST_ENCODE_CUSTOM_HEADER
@@ -2807,7 +2757,7 @@ void cvi_vc_get_motion_tbl(void *arg)
 
 void cviCopyMotionMap(void *handle, cviEncOnePicCfg *pPicCfg, void *phandle)
 {
-	struct vpss_grp_mlv_info *mlv_info = NULL;
+	struct vpss_grp_mlv_info mlv_info = { 0 };
 	CodecInst *pCodecInst = NULL;
 	stTestEncoder *pTestEnc = (stTestEncoder *) handle;
 
@@ -2818,21 +2768,15 @@ void cviCopyMotionMap(void *handle, cviEncOnePicCfg *pPicCfg, void *phandle)
 	if (!pCodecInst)
 		return;
 
-	mlv_info = kzalloc(sizeof(*mlv_info), GFP_ATOMIC);
-	if (!mlv_info) {
-		CVI_VC_ERR("fail to kzalloc(%lu)\n", sizeof(struct vpss_grp_mlv_info));
-		return;
-	}
+	/* KD-S2 D6: stack copy of the Sipeed vpss_grp_mlv_info, SBM only */
 	if (pCodecInst->CodecInfo->encInfo.bSbmEn) {
-		mlv_info->vpss_grp = 0;
-		cvi_vc_get_motion_tbl((void *) mlv_info);
-		pPicCfg->picMotionLevel = mlv_info->m_lv_i.mlv_i.mlv_i_level;
-		pPicCfg->picDciLv = mlv_info->m_lv_i.dci_lv;
+		mlv_info.vpss_grp = 0;
+		cvi_vc_get_motion_tbl((void *)&mlv_info);
+		pPicCfg->picMotionLevel = mlv_info.m_lv_i.mlv_i_level;
 		pPicCfg->picMotionMapSize = MO_TBL_SIZE;
-		memcpy(pPicCfg->picMotionMap, mlv_info->m_lv_i.mlv_i.mlv_i_table, MO_TBL_SIZE);
+		memcpy(pPicCfg->picMotionMap, mlv_info.m_lv_i.mlv_i_table,
+		       MO_TBL_SIZE);
 	}
-
-	kfree(mlv_info);
 }
 
 static int cviVEncStartSb(stTestEncoder *pTestEnc)
@@ -2924,7 +2868,6 @@ int cviVEncEncOnePic(void *handle, cviEncOnePicCfg *pPicCfg, int s32MilliSec)
 	pEncOP->cbcrInterleave = pPicCfg->cbcrInterleave;
 	pEncOP->nv21 = pPicCfg->nv21;
 	pEncOP->picMotionLevel = pPicCfg->picMotionLevel;
-	pEncOP->picDciLv = pPicCfg->picDciLv;
 	pEncOP->picMotionMap = pPicCfg->picMotionMap;
 	pEncOP->picMotionMapSize = pPicCfg->picMotionMapSize;
 
@@ -4887,8 +4830,6 @@ static int cviVEncSetRoi(stTestEncoder *pTestEnc, void *arg)
 	}
 
 	CVI_VC_IF("\n");
-	if (pTestEnc->encOP.bitstreamFormat == STD_HEVC)
-		pTestEnc->encConfig.ctu_roiLevel_enable = 1;
 
 	pcviRoi = &pTestEnc->encConfig.cviEc.cviRoi[index];
 	pTestEnc->encConfig.cviEc.roi_request = TRUE;
@@ -5230,8 +5171,6 @@ static int cviVEncSetUserRcInfo(stTestEncoder *pTestEnc, void *arg)
 	CVI_VC_IF("\n");
 
 	pCviEc->bQpMapValid = puri->bQpMapValid;
-	pCviEc->bRoiBinValid = puri->bRoiBinValid;
-	pCviEc->roideltaqp = puri->roideltaqp;
 	pCviEc->pu8QpMap = (Uint8 *)((uintptr_t)puri->u64QpMapPhyAddr);
 
 	CVI_VC_CFG("bQpMapValid = %d\n", pCviEc->bQpMapValid);
