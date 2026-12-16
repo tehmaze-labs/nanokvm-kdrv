@@ -1231,7 +1231,8 @@ int jdi_wait_interrupt(int timeout)
 		if ((cur - elapse) > timeout) {
 			return -1;
 		}
-		usleep_range(800, 1200);
+		/* KD-S2 D2: stock sleeps msleep(1), 1-2 jiffies at HZ=250 */
+		msleep(1);
 	}
 	return 0;
 #endif
