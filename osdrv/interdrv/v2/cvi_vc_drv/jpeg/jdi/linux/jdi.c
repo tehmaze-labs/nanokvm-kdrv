@@ -1134,6 +1134,14 @@ int jdi_free_ion_memory(jpu_buffer_t *vb)
 		}
 	}
 
+	/* NanoKVM: no pool entry matches when the open failed half-way. */
+	if (!p_jdb) {
+		JLOG(ERR, "Buffer not in the pool! phys_addr=0x%llx\n",
+		     (unsigned long long)vb->phys_addr);
+		jdi_unlock();
+		return -1;
+	}
+
 	if (!p_jdb->size) {
 		JLOG(ERR, "Invalid buffer to free! address=0x%lx\n",
 		     p_jdb->virt_addr);
