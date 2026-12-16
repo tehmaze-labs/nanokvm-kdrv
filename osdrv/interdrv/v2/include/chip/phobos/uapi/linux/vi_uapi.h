@@ -6,7 +6,7 @@
 #endif
 
 #include <linux/version.h>
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
+#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE)
 #include <linux/time_types.h>
 #endif
 #include <linux/cvi_comm_vi.h>
@@ -111,7 +111,6 @@ enum VI_SDK_CTRL {
 	VI_SDK_DETACH_VB_POOL,
 	VI_SDK_GET_PIPE_DUMP_ATTR,
 	VI_SDK_SET_PIPE_DUMP_ATTR,
-	VI_SDK_GET_DEV_STATUS
 };
 
 /*
@@ -177,14 +176,14 @@ struct vi_event {
 	__u32			dev_id;
 	__u32			type;
 	__u32			frame_sequence;
-#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
+#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE)
 	struct __kernel_timespec   timestamp;
 #else
 	struct timeval		timestamp;
 #endif
 };
 
-#define MO_TBL_SIZE 2048
+#define MO_TBL_SIZE 256
 
 struct mlv_info_s {
 	__u8	sensor_num;

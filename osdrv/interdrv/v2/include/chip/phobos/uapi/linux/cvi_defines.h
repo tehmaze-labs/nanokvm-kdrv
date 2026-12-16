@@ -18,10 +18,10 @@ extern "C" {
 
 #include "linux/cvi_base.h"
 
-#define CVI_CHIP_NAME "CV181X"
+#define CVI_CHIP_NAME "CV180X"
 
-#ifndef __CV181X__
-#define __CV181X__
+#ifndef  __SOC_PHOBOS__
+#define  __SOC_PHOBOS__
 #endif
 
 #define CVI_CHIP_TEST  0x0
@@ -52,7 +52,9 @@ extern "C" {
 
 #define IS_CHIP_PKG_TYPE_QFN(x) (((x) == E_CHIPID_CV1820A) || ((x) == E_CHIPID_CV1821A) \
 						|| ((x) == E_CHIPID_CV1822A) || ((x) == E_CHIPID_CV1810C) \
-						|| ((x) == E_CHIPID_CV1811C) || ((x) == E_CHIPID_CV1812C))
+						|| ((x) == E_CHIPID_CV1811C) || ((x) == E_CHIPID_CV1812C) \
+						|| ((x) == E_CHIPID_CV1800B) || ((x) == E_CHIPID_CV1801B) \
+						|| ((x) == E_CHIPID_CV1800C) || ((x) == E_CHIPID_CV1801C))
 
 #define MMF_VER_PRIX "_MMF_V"
 
@@ -209,9 +211,9 @@ extern "C" {
 #define RGN_MOSAIC_MAX_Y          (RGN_MOSAIC_MAX_HEIGHT - RGN_MOSAIC_MIN_HEIGHT)
 
 // vpss rgn define
-#define RGN_MAX_LAYER_VPSS        2
+#define RGN_MAX_LAYER_VPSS        1
 #define RGN_ODEC_LAYER_VPSS       0
-#define RGN_NORMAL_LAYER_VPSS     1
+#define RGN_NORMAL_LAYER_VPSS     0
 #define RGN_MAX_NUM_VPSS          8
 #define RGN_EX_MAX_NUM_VPSS       16
 #define RGN_EX_MAX_WIDTH          2880
@@ -232,9 +234,11 @@ extern "C" {
  * multiplied by VI_MAX_CHN_NUM, because all VI devices
  * can't work at mode of 4 channels at the same time.
  */
-#define VI_MAX_DEV_NUM            3
+#define VI_MAX_PHY_DEV_NUM        3
+#define VI_MAX_VIR_DEV_NUM        2
+#define VI_MAX_DEV_NUM            (VI_MAX_PHY_DEV_NUM + VI_MAX_VIR_DEV_NUM)
 #define VI_MAX_PHY_PIPE_NUM       4
-#define VI_MAX_VIR_PIPE_NUM       0
+#define VI_MAX_VIR_PIPE_NUM       2
 #define VI_MAX_PIPE_NUM           (VI_MAX_PHY_PIPE_NUM + VI_MAX_VIR_PIPE_NUM)
 #define VI_MAX_WDR_NUM            1
 
@@ -335,12 +339,12 @@ extern "C" {
 #define VPSS_DEV_0               0
 #define VPSS_DEV_1               1
 #define VPSS_MAX_GRP_NUM         16
-#define VPSS_ONLINE_NUM          3
+#define VPSS_ONLINE_NUM          5
 #define VPSS_ONLINE_GRP_0        0
 #define VPSS_ONLINE_GRP_1        1
 #define VPSS_ONLINE_GRP_2        2
 
-#ifdef __CV181X__
+#ifdef  __SOC_MARS__
 #define VPSS_MAX_PHY_CHN_NUM     4	/* sc_d, sc_v1, sc_v2, sc_v3 */
 #else
 #define VPSS_MAX_PHY_CHN_NUM     3	/* sc_d, sc_v1, sc_v2 */

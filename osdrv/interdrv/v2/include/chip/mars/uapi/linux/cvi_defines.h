@@ -20,8 +20,8 @@ extern "C" {
 
 #define CVI_CHIP_NAME "CV181X"
 
-#ifndef __CV181X__
-#define __CV181X__
+#ifndef  __SOC_MARS__
+#define  __SOC_MARS__
 #endif
 
 #define CVI_CHIP_TEST  0x0
@@ -342,17 +342,10 @@ extern "C" {
 #define VPSS_ONLINE_GRP_1        1
 #define VPSS_ONLINE_GRP_2        2
 
-#ifdef __CV181X__
+#ifdef  __SOC_MARS__
 #define VPSS_MAX_PHY_CHN_NUM     4	/* sc_d, sc_v1, sc_v2, sc_v3 */
-#define SC_D_MAX_LIMIT           1920
-#define SC_V1_MAX_LIMIT          2880
-#define SC_V2_MAX_LIMIT          1920
-#define SC_V3_MAX_LIMIT          1280
 #else
 #define VPSS_MAX_PHY_CHN_NUM     3	/* sc_d, sc_v1, sc_v2 */
-#define SC_D_MAX_LIMIT           1280
-#define SC_V1_MAX_LIMIT          2880
-#define SC_V2_MAX_LIMIT          1920
 #endif
 #define VPSS_MAX_CHN_NUM         (VPSS_MAX_PHY_CHN_NUM)
 #define VPSS_MIN_IMAGE_WIDTH     32

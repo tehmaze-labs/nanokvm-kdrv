@@ -6,7 +6,7 @@
 #endif
 
 #include <linux/version.h>
-#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE)
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 #include <linux/time_types.h>
 #endif
 #include <linux/cvi_comm_vi.h>
@@ -120,10 +120,16 @@ enum VI_EVENT {
 	VI_EVENT_BASE,
 	VI_EVENT_PRE0_SOF,
 	VI_EVENT_PRE1_SOF,
+	VI_EVENT_PRE2_SOF,
+	VI_EVENT_VIRT_PRE3_SOF,
 	VI_EVENT_PRE0_EOF,
 	VI_EVENT_PRE1_EOF,
+	VI_EVENT_PRE2_EOF,
+	VI_EVENT_VIRT_PRE3_EOF,
 	VI_EVENT_POST_EOF,
 	VI_EVENT_POST1_EOF,
+	VI_EVENT_POST2_EOF,
+	VI_EVENT_VIRT_POST3_EOF,
 	VI_EVENT_ISP_PROC_READ,
 	VI_EVENT_AWB0_DONE,
 	VI_EVENT_AWB1_DONE,
@@ -170,7 +176,7 @@ struct vi_event {
 	__u32			dev_id;
 	__u32			type;
 	__u32			frame_sequence;
-#if (KERNEL_VERSION(5, 10, 0) <= LINUX_VERSION_CODE)
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 	struct __kernel_timespec   timestamp;
 #else
 	struct timeval		timestamp;
