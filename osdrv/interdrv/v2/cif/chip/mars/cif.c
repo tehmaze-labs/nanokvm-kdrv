@@ -31,6 +31,7 @@
 #include "linux/vi_snsr.h"
 #include "drv/cif_drv.h"
 #include "cif.h"
+#include "lt_int.h"
 #include <vip_common.h>
 #include <base_cb.h>
 #include <cif_cb.h>
@@ -2860,6 +2861,9 @@ static int _init_resource(struct platform_device *pdev)
 		link->cif_ctx.mac_num = i;
 	}
 
+	/* NanoKVM: HDMI bridge interrupt and /proc/lt_int (KD-S1 4.1). */
+	cif_lt_int_register(&pdev->dev);
+
 	/* reset pin */
 	for (i = 0; i < MAX_LINK_NUM; ++i) {
 		link = &dev->link[i];
@@ -3298,6 +3302,9 @@ static int cvi_cif_remove(struct platform_device *pdev)
 	misc_deregister(&dev->miscdev);
 	dev_set_drvdata(&pdev->dev, NULL);
 
+	/* NanoKVM: probe registers again after a rebind (KD-S1 R4). */
+	cif_lt_int_unregister();
+
 #ifdef CONFIG_PROC_FS
 	proc_remove(cif_proc_entry);
 #endif
@@ -3354,6 +3361,8 @@ static int __init cvi_cif_init(void)
 static void __exit cvi_cif_exit(void)
 {
 	platform_driver_unregister(&cvi_cif_pdrv);
+	/* NanoKVM: in case remove did not run (KD-S1 4.2). */
+	cif_lt_int_unregister();
 #if (!DEVICE_FROM_DTS)
 	platform_device_unregister(&cvi_cif_pdev);
 #endif
