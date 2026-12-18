@@ -246,6 +246,8 @@ static CVI_S32 jpege_open(CVI_VOID *handle, CVI_VOID *pchnctx)
 	if ((config.u.enc.bitstreamBufSize & 0x3FF) != 0) {
 		CVI_VENC_ERR("%s bitstreamBufSize (0x%x) must align to 1024\n",
 			     __func__, config.u.enc.bitstreamBufSize);
+		/* NanoKVM: give back the reference jpege_init() took */
+		CVIJpgUninit();
 		return CVI_ERR_VENC_NOT_SUPPORT;
 	}
 	prcatt = &pChnAttr->stRcAttr;
@@ -276,7 +278,11 @@ static CVI_S32 jpege_open(CVI_VOID *handle, CVI_VOID *pchnctx)
 	jpghandle = CVIJpgOpen(config);
 	if (jpghandle == NULL) {
 		CVI_VENC_ERR("%s CVIJpgOpen failed !\n", __func__);
-		jpege_close(pEncCtx);
+		/*
+		 * NanoKVM: jpege_close() does nothing without a handle; give
+		 * back the reference jpege_init() took, as it would.
+		 */
+		CVIJpgUninit();
 		return CVI_ERR_VENC_NULL_PTR;
 	}
 	pEncCtx->ext.jpeg.handle = jpghandle;

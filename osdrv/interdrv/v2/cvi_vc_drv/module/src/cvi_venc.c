@@ -95,6 +95,7 @@ extern void cvi_VENC_SBM_IrqEnable(void);
 
 
 static CVI_S32 cviInitChnCtx(VENC_CHN VeChn, const VENC_CHN_ATTR_S *pstAttr);
+static CVI_VOID cviDeinitChnCtx(VENC_CHN VeChn);
 static CVI_S32 cviCheckRcModeAttr(venc_chn_context *pChnHandle);
 static CVI_S32 cviCheckGopAttr(venc_chn_context *pChnHandle);
 static CVI_S32 cviInitFrc(venc_chn_context *pChnHandle,
@@ -1056,6 +1057,8 @@ CVI_S32 CVI_VENC_CreateChn(VENC_CHN VeChn, const VENC_CHN_ATTR_S *pstAttr)
 	s32Ret = pEncCtx->base.open(handle, pChnHandle);
 	if (s32Ret != CVI_SUCCESS) {
 		CVI_VENC_ERR("venc_init_encoder\n");
+		/* NanoKVM: a failed create leaves no channel behind */
+		cviDeinitChnCtx(VeChn);
 		return s32Ret;
 	}
 
@@ -1168,6 +1171,58 @@ ERR_CVI_INIT_CHN_CTX_1:
 ERR_CVI_INIT_CHN_CTX:
 
 	return s32Ret;
+}
+
+/*
+ * NanoKVM: undo cviInitChnCtx() after the encoder open failed, so that the
+ * channel number is free again: the same steps as CVI_VENC_DestroyChn(),
+ * without the encoder close (the open has released what it took) and the
+ * frame buffers (none exist before the open).
+ */
+static CVI_VOID cviDeinitChnCtx(VENC_CHN VeChn)
+{
+	venc_chn_context *pChnHandle = handle->chn_handle[VeChn];
+	venc_sbm_context *pSbmHandle = &handle->sbm_context;
+	MMF_CHN_S chn = { .enModId = CVI_ID_VENC,
+			  .s32DevId = 0,
+			  .s32ChnId = VeChn };
+	VENC_CHN i;
+
+	base_mod_jobs_exit(chn, CHN_TYPE_IN);
+
+	if (pChnHandle->pChnVars) {
+		SEMA_DESTROY(&pChnHandle->pChnVars->sem_send);
+		SEMA_DESTROY(&pChnHandle->pChnVars->sem_release);
+		MEM_FREE(pChnHandle->pChnVars);
+		pChnHandle->pChnVars = NULL;
+	}
+
+	if (pChnHandle->pChnAttr) {
+		MEM_FREE(pChnHandle->pChnAttr);
+		pChnHandle->pChnAttr = NULL;
+	}
+
+	MUTEX_DESTROY(&pChnHandle->chnMutex);
+	MUTEX_DESTROY(&pChnHandle->chnShmMutex);
+
+	MEM_FREE(handle->chn_handle[VeChn]);
+	handle->chn_handle[VeChn] = NULL;
+	handle->chn_status[VeChn] = VENC_CHN_STATE_NONE;
+
+	for (i = 0; i < VENC_MAX_CHN_NUM; i++) {
+		if (handle->chn_handle[i] != NULL)
+			return;
+	}
+
+	if (pSbmHandle->pSBMSendFrameThread) {
+		wake_sbm_waitinng();
+		kthread_stop(pSbmHandle->pSBMSendFrameThread);
+		MUTEX_DESTROY(&pSbmHandle->SbmMutex);
+		pSbmHandle->pSBMSendFrameThread = NULL;
+	}
+
+	MEM_FREE(handle);
+	handle = NULL;
 }
 
 static CVI_S32 cviCheckRcModeAttr(venc_chn_context *pChnHandle)
