@@ -1,0 +1,10 @@
+/build/
+/third_party/
+/patches/
+*.o
+*.ko
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order

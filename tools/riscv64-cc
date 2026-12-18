@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Upstream GCC wrapper for the Cube's kernel tree. The tree adds -mno-ldd,
+# an option of T-Head's GCC that stops it emitting T-Head paired loads;
+# upstream GCC never emits them, so the option is dropped.
+for a do
+	shift
+	[ "$a" = -mno-ldd ] || set -- "$@" "$a"
+done
+exec riscv64-linux-gnu-gcc "$@"
