@@ -88,11 +88,14 @@ CVIJpgHandle CVIJpgOpen(CVIJpgConfig config)
 		if (JPG_RET_SUCCESS != ret) {
 			CVI_JPG_DBG_ERR("Open Encode Device fail, ret %d\n",
 					ret);
+			/* NanoKVM: a failed open returns no handle */
+			handle = NULL;
 		}
 	}
 
 	pJpgInst = (JpgInst *)handle;
-	pJpgInst->s32ChnNum = config.s32ChnNum;
+	if (pJpgInst)
+		pJpgInst->s32ChnNum = config.s32ChnNum;
 
 	CVI_JPG_DBG_IF("handle = %p\n", handle);
 	JpgLeaveLock();

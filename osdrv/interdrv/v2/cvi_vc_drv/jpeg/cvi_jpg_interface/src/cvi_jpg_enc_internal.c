@@ -648,6 +648,8 @@ int cviJpgEncOpen(CVIJpgHandle *pHandle, CVIEncConfigParam *pConfig)
 	if (ret == 0) {
 		MEM_FREE(pEncConfig);
 		MEM_FREE(pEncOP);
+		/* NanoKVM: undo jdi_set_enc_task(), as cviJpgEncClose() does */
+		jdi_delete_enc_task();
 		return JPG_RET_INVALID_PARAM;
 	}
 
@@ -856,6 +858,16 @@ ERR_ENC_INIT:
 	if (!(jdi_get_enc_task_num() > 1 && jdi_use_single_es_buffer())) {
 		JDI_FREE_MEMORY(&vbStream);
 	}
+	/*
+	 * NanoKVM: give back what this open took, so the caller gets no handle
+	 * and nothing is freed twice by a later close. JPU_EncClose() cannot
+	 * free the instance here: it refuses while any instance is pending,
+	 * which is exactly how JPU_EncGetInitialInfo() fails (error 0x9).
+	 */
+	if (pJpgInst)
+		FreeJpgInstance(pJpgInst);
+	*pHandle = NULL;
+	jdi_delete_enc_task();
 	return ret;
 }
 
