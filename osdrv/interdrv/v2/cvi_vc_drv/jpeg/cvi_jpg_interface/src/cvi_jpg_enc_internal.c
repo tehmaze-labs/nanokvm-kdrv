@@ -899,6 +899,19 @@ int cviJpgEncClose(CVIJpgHandle handle)
 
 	/* stop encode operator */
 	JPU_EncIssueStop(handle);
+	/*
+	 * NanoKVM: an instance whose encode timed out stays the pending
+	 * instance (cviJpegEncWaitInterrupt() sets it after the JPU reset, and
+	 * JPU_EncIssueStop() does not clear it, as in the shipped module).
+	 * JPU_EncClose() would then refuse to free it, and every later JPEG
+	 * open would fail with JPG_RET_FRAME_NOT_COMPLETE. The instance is
+	 * going away: release its pending state.
+	 */
+	if (GetJpgPendingInst() == pJpgInst) {
+		JLOG(ERR, "[%d] pending instance released on close\n",
+		     pJpgInst->instIndex);
+		ClearJpgPendingInst();
+	}
 #ifdef VC_DRIVER_TEST
 	/* free frame buffer */
 	if (pEncInfo->pFrame[0])
