@@ -1778,6 +1778,12 @@ static void __exit cvi_vc_drv_exit(void)
 MODULE_AUTHOR("CVITEKVCODEC Inc.");
 MODULE_DESCRIPTION("CVITEK VC linux driver");
 MODULE_LICENSE("GPL");
+/*
+ * NanoKVM: /sys/module/soph_vc_driver/version. The shipped module has no
+ * version, so user space can tell this build apart: a failed encoder create
+ * returns an error and leaves no channel behind (patches 11 to 13).
+ */
+MODULE_VERSION("nanokvm-vc-driver-v2");
 
 module_init(cvi_vc_drv_init);
 module_exit(cvi_vc_drv_exit);
