@@ -18,7 +18,7 @@ do differently, so you can build both modules yourself.
 | Driver | What it does | Status | Latest release |
 |---|---|---|---|
 | `soph_mipi_rx` | Receives the MIPI CSI-2 stream from the HDMI bridge; reports bridge interrupts through `/proc/lt_int` | Matches the stock module on a NanoKVM Cube | `mipi-rx-v1` |
-| `soph_vc_driver` | H.264, H.265 and Motion JPEG encoder channels | Matches the stock module on a NanoKVM Cube, with one bug fix | `vc-driver-v1` |
+| `soph_vc_driver` | H.264, H.265 and Motion JPEG encoder channels | Matches the stock module on a NanoKVM Cube, with fixes for failed creates | `vc-driver-v2` |
 
 ## Compatibility
 
@@ -132,13 +132,29 @@ module name, remove the vendor's smart-coding and smart-ROI features, switch
 to Sipeed's motion-information layout, add the H.265 ROI functions, and match
 the JPEG wait, poll and stop behaviour.
 
-Patch 10 departs from the shipped module on purpose. Destroying a Motion JPEG
-channel whose open failed half-way dereferences a NULL pointer and oopses the
-kernel, in the shipped module and in the vendor source alike; the patch fixes
-that.
+Patches 10 to 13 depart from the shipped module on purpose, and only where
+something has already failed. On the shipped module, a Motion JPEG get-stream
+that times out (after 2 seconds without a picture) leaves the channel's JPEG
+instance pending, and destroying the channel does not release it. Every later
+Motion JPEG create then fails inside the driver with error 0x9 ("Open Encode
+Device fail, ret 9" in the kernel log) but still returns 0, and destroying
+that channel oopses the kernel.
 
-On a NanoKVM Cube with live HDMI input, this module behaved the same as the
-stock module:
+- Patch 10 stops the oops on destroy.
+- Patch 11 makes a failed JPEG encoder open return an error from the create.
+- Patch 12 makes any create whose encoder open fails leave no channel behind,
+  so the channel number can be created again. This also covers H.264 and
+  H.265 creates, for example when the encoder firmware is missing.
+- Patch 13 releases the pending instance when its channel is destroyed, so
+  the next create works.
+
+Patch 14 sets the module version. `/sys/module/soph_vc_driver/version` reads
+`nanokvm-vc-driver-v2`; the shipped module has no version file. Software
+that works around the half-failed create can check this file and skip its
+workaround.
+
+On a NanoKVM Cube with live HDMI input, `vc-driver-v1` behaved the same as
+the stock module:
 
 - Every encoder request returned the same result code and copied the same
   number of bytes, including unknown requests and empty channels.
@@ -148,6 +164,14 @@ stock module:
 - `poll` readiness matched, including the shipped module's JPEG behaviour.
 - With the firmware file missing, channel creation failed the same way.
 - Get-stream latency stayed within the stock module's spread.
+
+`vc-driver-v2` changes only failure paths and the version, and its request
+results matched the stock module again. A test build that forces the JPEG open to fail confirmed the failure paths:
+the create returns an error, every request on that channel number returns
+"not created", a recreate works, and nothing oopses. One difference remains:
+after a channel is destroyed while its instance is pending, the next
+channel's first get-stream without a picture returns the timeout error at
+once instead of after 2 seconds. Later get-streams wait as usual.
 
 The module needs the stock `soph_vcodec`, `soph_jpeg`, `soph_base` and
 `soph_sys` modules, which stay loaded. Load it with the stock parameters
@@ -270,6 +294,7 @@ container, run them on the NanoKVM, and compare the output from each module.
 | `idrpoke.c` | Request IDR and the H.264 VUI on a channel that another process is streaming |
 | `pollpoke.c` | `poll` on a channel that another process is streaming |
 | `polltest.c` | `poll` readiness, with a frame sent by the test itself |
+| `jpgfail.c` | Failed Motion JPEG creates: the timeout that causes them, and recovery |
 
 `polltest.c` includes the vendor's uapi headers. Add
 `-I build/wt/vc-driver/osdrv/interdrv/v2/include/common/uapi` and
